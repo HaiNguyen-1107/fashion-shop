@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý sản phẩm - Fashion Shop</title>
+    <link rel="stylesheet" href="/assets/css/admin-dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>Fashion Shop</h2>
+            <p>Admin Dashboard</p>
+        </div>
+        
+        <div class="sidebar-menu">
+            <a href="/admin/dashboard" class="menu-item">
+                <i class="fas fa-tachometer-alt"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="/admin/users" class="menu-item">
+                <i class="fas fa-users"></i>
+                <span>Quản lý tài khoản</span>
+            </a>
+            <a href="/admin/products" class="menu-item active">
+                <i class="fas fa-tshirt"></i>
+                <span>Quản lý sản phẩm</span>
+            </a>
+            <a href="/admin/orders" class="menu-item">
+                <i class="fas fa-shopping-bag"></i>
+                <span>Quản lý đơn hàng</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <div class="header">
+            <h1>Quản lý sản phẩm</h1>
+            <div class="user-info">
+                <div class="user-avatar">A</div>
+                <span>Admin User</span>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Đăng xuất
+                </button>
+            </div>
+        </div>
+
+        <!-- Products Table -->
+        <div class="table-container">
+            <div class="table-header">
+                <h2>Danh sách sản phẩm</h2>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Tìm kiếm sản phẩm...">
+                    <button class="btn btn-primary" onclick="searchProducts()">
+                        <i class="fas fa-search"></i> Tìm kiếm
+                    </button>
+                    <button class="btn btn-success" onclick="addProduct()">
+                        <i class="fas fa-plus"></i> Thêm sản phẩm
+                    </button>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Hình ảnh</th>
+                        <th>Tên sản phẩm</th>
+                        <th>Giá</th>
+                        <th>Danh mục</th>
+                        <th>Tồn kho</th>
+                        <th>Đã bán</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="productsTable">
+                    <% products.forEach(function(product) { %>
+                    <tr>
+                        <td><%= product.ProductID %></td>
+                        <td>
+                            <img src="<%= product.Image || '/assets/img/default-product.jpg' %>" 
+                                 alt="<%= product.ProductName %>" 
+                                 style="width: 50px; height: 50px; object-fit: cover; border-radius: 5px;">
+                        </td>
+                        <td><%= product.ProductName %></td>
+                        <td><%= Number(product.Price).toLocaleString() %>đ</td>
+                        <td>
+                            <% 
+                            const categories = {
+                                1: 'Áo nam', 2: 'Quần nam', 3: 'Phụ kiện nam',
+                                4: 'Áo nữ', 5: 'Quần nữ', 6: 'Phụ kiện nữ'
+                            };
+                            %>
+                            <%= categories[product.CategoryID] || 'N/A' %>
+                        </td>
+                        <td>
+                            <% 
+                            const totalStock = product.variants ? 
+                                product.variants.reduce((sum, v) => sum + (v.Stock || 0), 0) : 
+                                product.Stock || 0;
+                            %>
+                            <%= totalStock %>
+                        </td>
+                        <td><%= product.Sold || 0 %></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-primary action-btn" onclick="editProduct(<%= product.ProductID %>)">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-danger action-btn" onclick="deleteProduct(<%= product.ProductID %>)">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function logout() {
+            if (confirm('Bạn có chắc muốn đăng xuất?')) {
+                window.location.href = '/admin/logout';
+            }
+        }
+
+        function searchProducts() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#productsTable tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        }
+
+        function addProduct() {
+            window.location.href = '/admin/products/add';
+        }
+
+        function editProduct(productId) {
+            window.location.href = '/admin/products/edit/' + productId;
+        }
+
+        function deleteProduct(productId) {
+            if (confirm('Bạn có chắc muốn xóa sản phẩm này?')) {
+                fetch(`/admin/products/delete/${productId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Có lỗi xảy ra: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Có lỗi xảy ra');
+                });
+            }
+        }
+    </script>
+</body>
+</html> 

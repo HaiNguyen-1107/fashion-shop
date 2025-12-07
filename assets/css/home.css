@@ -1,0 +1,273 @@
+.banner {
+    height: 600px; /* bạn muốn cao hơn thì đổi 500px */
+    width: 100%;
+    background: 
+        linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)),
+        url("https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=2070&q=80")
+        center/cover no-repeat;
+}
+
+
+/* Title */
+.categories .title {
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 40px;
+}
+
+/* Layout */
+.categories-list {
+    display: flex;
+    justify-content: center;
+    gap: 90px;
+    flex-wrap: wrap;
+}
+.categories-list a {
+    text-decoration: none;    
+    color: inherit;         
+    display: block;  
+  
+}
+
+/* Item */
+.category-item {
+    text-align: center;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.category-item:hover {
+    transform: translateY(-8px); /* nhấc lên */
+}
+
+
+/* Image circle */
+.category-item img {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    object-fit: cover;
+    transition: 0.3s ease;
+}
+
+.category-item:hover img {
+    transform: scale(1.08); /* phóng ảnh */
+    box-shadow: 0 8px 18px rgba(0,0,0,0.20); /* bóng đổ */
+}
+
+
+/* Text */
+.category-item h3 {
+    margin-top: 15px;
+    font-size: 1.2rem;
+    text-decoration: none;
+}
+
+.category-item p {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.imgcategory{
+    text-decoration: none;
+}
+
+
+
+/* ==== SERVICES SECTION ==== */
+.services {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 80px;
+    padding: 70px 0;
+    width: 100%;
+}
+
+.service-item {
+    text-align: center;
+    width: 280px;
+}
+
+.service-item i {
+    font-size: 40px;
+    margin-bottom: 20px;
+    color: #333;
+}
+
+.service-item h3 {
+    font-size: 1.3rem;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.service-item p {
+    font-size: 0.9rem;
+    color: #666;
+    line-height: 1.5;
+}
+
+/* Hover effect */
+.service-item:hover i {
+    color: #d32f2f;
+    transition: 0.3s;
+}
+
+.service-item:hover {
+    transform: translateY(-5px);
+    transition: 0.3s;
+}
+
+
+
+/* ==== NEW PRODUCTS ==== */
+
+.new-products {
+    width: 100%;
+    padding: 60px 0;
+    margin-top: 40px;
+}
+
+.new-products-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.new-products-header h2 {
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+.new-products-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.new-products-list {
+    display: flex;
+    gap: 20px;
+    overflow: hidden;
+    width: 100%;
+    padding: 10px 0;
+}
+
+.new-products-header .view-all {
+    font-size: 1rem;
+    color: #333;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+
+
+
+
+
+
+/* ==== BEST SELLER ==== */
+
+.best-seller {
+    width: 100%;
+    padding: 60px 0;
+    margin-top: 30px;
+}
+
+
+/* Giúp nội dung nằm giữa giống web mẫu */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px; /* tránh dính vào mép màn hình */
+}
+
+
+/* Header */
+.best-seller-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    padding: 0 20px;
+}
+
+.best-seller-header h2 {
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+.best-seller-header .view-all {
+    font-size: 1rem;
+    color: #333;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.best-seller-header .view-all:hover {
+    color: #d32f2f;
+}
+
+/* Slider wrapper */
+.best-seller-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+/* Danh sách card */
+.best-seller-list {
+    display: flex;
+    gap: 20px;
+    overflow: hidden;
+    padding: 10px 0;
+    width: 100%;
+}
+
+/* Card sản phẩm trống */
+.product-card {
+    width: 220px;
+    height: 280px;
+    border: 1px solid #eee;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+/* Arrow buttons */
+.arrow {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: white;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+    cursor: pointer;
+    position: absolute;
+}
+
+.arrow.left {
+    left: -10px;
+}
+
+.arrow.right {
+    right: -10px;
+}
+
+.arrow i {
+    font-size: 16px;
+}
+
+.arrow:hover {
+    background: #f0f0f0;
+}
+   /* Responsive */
+    @media (max-width: 768px) {
+        .product-detail-container {
+            flex-direction: column;
+            gap: 30px;
+        }
+    }
+

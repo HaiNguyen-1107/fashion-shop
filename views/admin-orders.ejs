@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý đơn hàng - Fashion Shop</title>
+    <link rel="stylesheet" href="/assets/css/admin-dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>Fashion Shop</h2>
+            <p>Admin Dashboard</p>
+        </div>
+        
+        <div class="sidebar-menu">
+            <a href="/admin/dashboard" class="menu-item">
+                <i class="fas fa-tachometer-alt"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="/admin/users" class="menu-item">
+                <i class="fas fa-users"></i>
+                <span>Quản lý tài khoản</span>
+            </a>
+            <a href="/admin/products" class="menu-item">
+                <i class="fas fa-tshirt"></i>
+                <span>Quản lý sản phẩm</span>
+            </a>
+            <a href="/admin/orders" class="menu-item active">
+                <i class="fas fa-shopping-bag"></i>
+                <span>Quản lý đơn hàng</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <div class="header">
+            <h1>Quản lý đơn hàng</h1>
+            <div class="user-info">
+                <div class="user-avatar">A</div>
+                <span>Admin User</span>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Đăng xuất
+                </button>
+            </div>
+        </div>
+
+        <!-- Orders Table -->
+        <div class="table-container">
+            <div class="table-header">
+                <h2>Danh sách đơn hàng</h2>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Tìm kiếm đơn hàng...">
+                    <button class="btn btn-primary" onclick="searchOrders()">
+                        <i class="fas fa-search"></i> Tìm kiếm
+                    </button>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Tổng tiền</th>
+                        <th>Phương thức</th>
+                        <th>Trạng thái</th>
+                        <th>Ngày đặt</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersTable">
+                    <% orders.forEach(function(order) { %>
+                    <tr>
+                        <td>#<%= order.OrderID %></td>
+                        <td>
+                            <%= order.FullName || 'N/A' %><br>
+                            <small><%= order.Email || 'N/A' %></small>
+                        </td>
+                        <td><%= Number(order.TotalAmount).toLocaleString() %>đ</td>
+                        <td><%= order.PaymentMethod || 'COD' %></td>
+                        <td>
+                            <% 
+                            const statusMap = {
+                                'pending': 'Chờ xử lý',
+                                'confirmed': 'Đã xác nhận', 
+                                'shipping': 'Đang giao',
+                                'completed': 'Hoàn thành',
+                                'cancelled': 'Đã hủy'
+                            };
+                            const statusClass = {
+                                'pending': 'pending',
+                                'confirmed': 'status-active', 
+                                'shipping': 'status-pending',
+                                'completed': 'status-completed',
+                                'cancelled': 'status-inactive'
+                            };
+                            %>
+                            <span class="<%= statusClass[order.Status] || 'pending' %>">
+                                <%= statusMap[order.Status] || order.Status %>
+                            </span>
+                        </td>
+                        <td><%= new Date(order.CreatedAt).toLocaleDateString('vi-VN') %></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-primary action-btn" onclick="viewOrder(<%= order.OrderID %>)">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-success action-btn" onclick="updateStatus(<%= order.OrderID %>, 'confirmed')">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                                <button class="btn btn-warning action-btn" onclick="updateStatus(<%= order.OrderID %>, 'shipping')">
+                                    <i class="fas fa-shipping-fast"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function logout() {
+            if (confirm('Bạn có chắc muốn đăng xuất?')) {
+                window.location.href = '/admin/logout';
+            }
+        }
+
+        function searchOrders() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#ordersTable tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        }
+
+        function viewOrder(orderId) {
+            window.location.href = '/admin/orders/' + orderId;
+        }
+
+        function updateStatus(orderId, status) {
+            const statusMap = {
+                'confirmed': 'xác nhận',
+                'shipping': 'chuyển sang đang giao',
+                'completed': 'hoàn thành'
+            };
+            
+            if (confirm(`Bạn có chắc muốn ${statusMap[status]} đơn hàng này?`)) {
+                fetch(`/admin/orders/update-status/${orderId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ status: status })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Có lỗi xảy ra: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Có lỗi xảy ra');
+                });
+            }
+        }
+    </script>
+</body>
+</html>
