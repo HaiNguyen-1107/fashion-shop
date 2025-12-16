@@ -82,6 +82,14 @@ router.post("/login", async (req, res) => {
             return res.json({ success: false, message: "Email hoặc mật khẩu sai!" });
         }
 
+        // 🔒 Kiểm tra tài khoản có bị khóa không
+        if (user.Status === 0) {
+            return res.json({
+                success: false,
+                message: "Tài khoản này đang bị khóa! Vui lòng liên hệ quản trị viên."
+            });
+        }
+
         // Lưu session
         req.session.user = user;
 
@@ -246,6 +254,14 @@ router.post("/admin/login", async (req, res) => {
             });
         }
 
+        // 🔒 Kiểm tra tài khoản admin có bị khóa không
+        if (admin.Status === 0) {
+            return res.json({
+                success: false,
+                message: "Tài khoản admin này đang bị khóa!"
+            });
+        }
+
         req.session.admin = admin;
 
         return res.json({
@@ -280,9 +296,9 @@ router.get("/admin/users", async (req, res) => {
     try {
         let pool = await sql.connect(config);
         const result = await pool.request().query(`
-            SELECT UserID, Username, FullName, Email, Phone, Role, Status, CreatedAt
+            SELECT UserID, Username, FullName, Email, Phone, Address, Role, Status, CreatedAt
             FROM Users 
-            ORDER BY CreatedAt DESC
+            ORDER BY UserID ASC
         `);
 
         res.render("admin-users", { users: result.recordset });
@@ -342,6 +358,56 @@ router.get("/admin/orders", async (req, res) => {
     }
 });
 
+// API lấy chi tiết đơn hàng
+router.get("/admin/orders/:id/details", async (req, res) => {
+    if (!req.session.admin) {
+        return res.json({ success: false, message: "Unauthorized" });
+    }
+
+    try {
+        const orderId = req.params.id;
+        let pool = await sql.connect(config);
+
+        // Lấy thông tin đơn hàng + thông tin khách hàng
+        const orderResult = await pool.request()
+            .input("orderId", sql.Int, orderId)
+            .query(`
+                SELECT o.*, u.FullName, u.Email, u.Phone, u.Address
+                FROM Orders o
+                LEFT JOIN Users u ON o.UserID = u.UserID
+                WHERE o.OrderID = @orderId
+            `);
+
+        if (orderResult.recordset.length === 0) {
+            return res.json({ success: false, message: "Đơn hàng không tồn tại" });
+        }
+
+        const order = orderResult.recordset[0];
+
+        // Lấy danh sách sản phẩm trong đơn
+        const itemsResult = await pool.request()
+            .input("orderId", sql.Int, orderId)
+            .query(`
+                SELECT 
+                    oi.*,
+                    p.ProductName,
+                    pv.Image
+                FROM OrderItems oi
+                LEFT JOIN Products p ON oi.ProductID = p.ProductID
+                LEFT JOIN ProductVariants pv ON oi.VariantID = pv.VariantID
+                WHERE oi.OrderID = @orderId
+            `);
+
+        order.Items = itemsResult.recordset;
+
+        res.json({ success: true, order: order });
+
+    } catch (err) {
+        console.error("Get order details error:", err);
+        res.json({ success: false, message: "Lỗi server" });
+    }
+});
+
 // API routes for admin actions
 router.post("/admin/users/toggle/:id", async (req, res) => {
     if (!req.session.admin) return res.json({ success: false, message: "Unauthorized" });
@@ -370,14 +436,38 @@ router.delete("/admin/products/delete/:id", async (req, res) => {
         const productId = req.params.id;
         let pool = await sql.connect(config);
 
+        // 🗑️ XÓA CÁC BẢN GHI LIÊN QUAN TRƯỚC (theo thứ tự)
+
+        // 1. Xóa ProductReviews (nếu có)
+        await pool.request()
+            .input("productId", sql.Int, productId)
+            .query("DELETE FROM ProductReviews WHERE ProductID = @productId");
+
+        // 2. Xóa ShoppingCartItems (nếu có)
+        await pool.request()
+            .input("productId", sql.Int, productId)
+            .query("DELETE FROM ShoppingCartItems WHERE ProductID = @productId");
+
+        // 3. Xóa InfoProducts (thông tin chi tiết sản phẩm)
+        await pool.request()
+            .input("productId", sql.Int, productId)
+            .query("DELETE FROM InfoProducts WHERE ProductID = @productId");
+
+        // 4. Xóa ProductVariants (QUAN TRỌNG - phải xóa trước Products)
+        await pool.request()
+            .input("productId", sql.Int, productId)
+            .query("DELETE FROM ProductVariants WHERE ProductID = @productId");
+
+        // 5. Cuối cùng mới xóa Products
         await pool.request()
             .input("productId", sql.Int, productId)
             .query("DELETE FROM Products WHERE ProductID = @productId");
 
-        res.json({ success: true });
+        console.log(`✅ Đã xóa sản phẩm ID: ${productId} và tất cả dữ liệu liên quan`);
+        res.json({ success: true, message: "Xóa sản phẩm thành công!" });
     } catch (err) {
         console.error("Delete product error:", err);
-        res.json({ success: false, message: "Lỗi server" });
+        res.json({ success: false, message: "Lỗi khi xóa sản phẩm" });
     }
 });
 
@@ -389,6 +479,35 @@ router.post("/admin/orders/update-status/:id", async (req, res) => {
         const { status } = req.body;
 
         let pool = await sql.connect(config);
+
+        // 🔄 NẾU HỦY ĐƠN HÀNG → HOÀN LẠI STOCK
+        if (status === "Cancelled") {
+            // Lấy danh sách sản phẩm trong đơn hàng
+            const orderItems = await pool.request()
+                .input("orderId", sql.Int, orderId)
+                .query(`
+                    SELECT VariantID, Quantity 
+                    FROM OrderItems 
+                    WHERE OrderID = @orderId
+                `);
+
+            // Hoàn lại stock cho từng variant
+            for (let item of orderItems.recordset) {
+                await pool.request()
+                    .input("variantId", sql.Int, item.VariantID)
+                    .input("quantity", sql.Int, item.Quantity)
+                    .query(`
+                        UPDATE ProductVariants 
+                        SET Stock = Stock + @quantity,
+                            Sold = Sold - @quantity
+                        WHERE VariantID = @variantId
+                    `);
+
+                console.log(`♻️ [ADMIN CANCEL] Hoàn stock: VariantID ${item.VariantID}, Quantity: ${item.Quantity}`);
+            }
+        }
+
+        // Update status đơn hàng
         await pool.request()
             .input("orderId", sql.Int, orderId)
             .input("status", sql.NVarChar, status)
@@ -397,6 +516,166 @@ router.post("/admin/orders/update-status/:id", async (req, res) => {
         res.json({ success: true });
     } catch (err) {
         console.error("Update order status error:", err);
+        res.json({ success: false, message: "Lỗi server" });
+    }
+});
+
+// API thêm người dùng mới (Admin)
+router.post("/admin/users/add", async (req, res) => {
+    if (!req.session.admin) return res.json({ success: false, message: "Unauthorized" });
+
+    const { username, fullname, email, phone, password, confirm, role } = req.body;
+
+    if (password !== confirm) {
+        return res.json({ success: false, message: "Mật khẩu không khớp!" });
+    }
+
+    if (password.length < 8) {
+        return res.json({ success: false, message: "Mật khẩu phải trên 8 ký tự!" });
+    }
+
+    try {
+        let pool = await sql.connect(config);
+
+        // Kiểm tra username đã tồn tại
+        const checkUsername = await pool.request()
+            .input("Username", sql.NVarChar, username)
+            .query("SELECT * FROM Users WHERE Username = @Username");
+
+        if (checkUsername.recordset.length > 0) {
+            return res.json({ success: false, message: "Tên đăng nhập đã tồn tại!" });
+        }
+
+        // Kiểm tra email đã tồn tại
+        const checkEmail = await pool.request()
+            .input("Email", sql.NVarChar, email)
+            .query("SELECT * FROM Users WHERE Email = @Email");
+
+        if (checkEmail.recordset.length > 0) {
+            return res.json({ success: false, message: "Email đã tồn tại!" });
+        }
+
+        // Thêm user mới
+        await pool.request()
+            .input("Username", sql.NVarChar, username)
+            .input("Password", sql.NVarChar, password)
+            .input("FullName", sql.NVarChar, fullname || null)
+            .input("Email", sql.NVarChar, email)
+            .input("Phone", sql.NVarChar, phone || null)
+            .input("Role", sql.NVarChar, role)
+            .input("Status", sql.Int, 1)
+            .query(`
+                INSERT INTO Users (Username, Password, FullName, Email, Phone, Role, Status, CreatedAt)
+                VALUES (@Username, @Password, @FullName, @Email, @Phone, @Role, @Status, GETDATE())
+            `);
+
+        return res.json({ success: true, message: "Thêm người dùng thành công!" });
+
+    } catch (err) {
+        console.error("Add user error:", err);
+        return res.json({ success: false, message: "Lỗi server!" });
+    }
+});
+
+// API xóa người dùng (Admin)
+router.delete("/admin/users/delete/:id", async (req, res) => {
+    if (!req.session.admin) return res.json({ success: false, message: "Unauthorized" });
+
+    try {
+        const userId = req.params.id;
+        let pool = await sql.connect(config);
+
+        // Không cho phép xóa chính mình
+        if (req.session.admin.UserID == userId) {
+            return res.json({ success: false, message: "Không thể xóa tài khoản của chính bạn!" });
+        }
+
+        await pool.request()
+            .input("userId", sql.Int, userId)
+            .query("DELETE FROM Users WHERE UserID = @userId");
+
+        res.json({ success: true, message: "Xóa người dùng thành công!" });
+    } catch (err) {
+        console.error("Delete user error:", err);
+        res.json({ success: false, message: "Lỗi server" });
+    }
+});
+
+// API lấy thông tin user theo ID (Admin)
+router.get("/admin/users/get/:id", async (req, res) => {
+    if (!req.session.admin) return res.json({ success: false, message: "Unauthorized" });
+
+    try {
+        const userId = req.params.id;
+        let pool = await sql.connect(config);
+
+        const result = await pool.request()
+            .input("userId", sql.Int, userId)
+            .query("SELECT UserID, Username, FullName, Email, Phone, Address, Role, Status FROM Users WHERE UserID = @userId");
+
+        if (result.recordset.length === 0) {
+            return res.json({ success: false, message: "Người dùng không tồn tại" });
+        }
+
+        res.json({ success: true, user: result.recordset[0] });
+    } catch (err) {
+        console.error("Get user error:", err);
+        res.json({ success: false, message: "Lỗi server" });
+    }
+});
+
+// API cập nhật thông tin user (Admin)
+router.post("/admin/users/update/:id", async (req, res) => {
+    if (!req.session.admin) return res.json({ success: false, message: "Unauthorized" });
+
+    try {
+        const userId = req.params.id;
+        const { username, fullname, email, phone, address, role } = req.body;
+        let pool = await sql.connect(config);
+
+        // Kiểm tra username đã tồn tại (ngoại trừ user hiện tại)
+        const checkUsername = await pool.request()
+            .input("Username", sql.NVarChar, username)
+            .input("UserId", sql.Int, userId)
+            .query("SELECT * FROM Users WHERE Username = @Username AND UserID != @UserId");
+
+        if (checkUsername.recordset.length > 0) {
+            return res.json({ success: false, message: "Tên đăng nhập đã tồn tại!" });
+        }
+
+        // Kiểm tra email đã tồn tại (ngoại trừ user hiện tại)
+        const checkEmail = await pool.request()
+            .input("Email", sql.NVarChar, email)
+            .input("UserId", sql.Int, userId)
+            .query("SELECT * FROM Users WHERE Email = @Email AND UserID != @UserId");
+
+        if (checkEmail.recordset.length > 0) {
+            return res.json({ success: false, message: "Email đã tồn tại!" });
+        }
+
+        // Cập nhật thông tin user
+        await pool.request()
+            .input("userId", sql.Int, userId)
+            .input("Username", sql.NVarChar, username)
+            .input("FullName", sql.NVarChar, fullname || null)
+            .input("Email", sql.NVarChar, email)
+            .input("Phone", sql.NVarChar, phone || null)
+            .input("Address", sql.NVarChar, address || null)
+            .input("Role", sql.NVarChar, role)
+            .query(`
+                UPDATE Users 
+                SET Username = @Username,
+                    FullName = @FullName,
+                    Email = @Email,
+                    Phone = @Phone,
+                    Address = @Address,
+                    Role = @Role
+                WHERE UserID = @userId
+            `);
+
+        res.json({ success: true, message: "Cập nhật người dùng thành công!" });
+    } catch (err) {
+        console.error("Update user error:", err);
         res.json({ success: false, message: "Lỗi server" });
     }
 });

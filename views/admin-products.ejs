@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +8,7 @@
     <link rel="stylesheet" href="/assets/css/admin-dashboard.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
+
 <body>
     <!-- Sidebar -->
     <div class="sidebar">
@@ -14,7 +16,7 @@
             <h2>Fashion Shop</h2>
             <p>Admin Dashboard</p>
         </div>
-        
+
         <div class="sidebar-menu">
             <a href="/admin/dashboard" class="menu-item">
                 <i class="fas fa-tachometer-alt"></i>
@@ -79,47 +81,237 @@
                 </thead>
                 <tbody id="productsTable">
                     <% products.forEach(function(product) { %>
-                    <tr>
-                        <td><%= product.ProductID %></td>
-                        <td>
-                            <img src="<%= product.Image || '/assets/img/default-product.jpg' %>" 
-                                 alt="<%= product.ProductName %>" 
-                                 style="width: 50px; height: 50px; object-fit: cover; border-radius: 5px;">
-                        </td>
-                        <td><%= product.ProductName %></td>
-                        <td><%= Number(product.Price).toLocaleString() %>đ</td>
-                        <td>
-                            <% 
-                            const categories = {
-                                1: 'Áo nam', 2: 'Quần nam', 3: 'Phụ kiện nam',
-                                4: 'Áo nữ', 5: 'Quần nữ', 6: 'Phụ kiện nữ'
-                            };
-                            %>
-                            <%= categories[product.CategoryID] || 'N/A' %>
-                        </td>
-                        <td>
-                            <% 
-                            const totalStock = product.variants ? 
-                                product.variants.reduce((sum, v) => sum + (v.Stock || 0), 0) : 
-                                product.Stock || 0;
-                            %>
-                            <%= totalStock %>
-                        </td>
-                        <td><%= product.Sold || 0 %></td>
-                        <td>
-                            <div class="action-buttons">
-                                <button class="btn btn-primary action-btn" onclick="editProduct(<%= product.ProductID %>)">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="btn btn-danger action-btn" onclick="deleteProduct(<%= product.ProductID %>)">
+                        <tr>
+                            <td>
+                                <%= product.ProductID %>
+                            </td>
+                            <td>
+                                <img src="<%= product.Image || '/assets/img/default-product.jpg' %>"
+                                    alt="<%= product.ProductName %>"
+                                    style="width: 50px; height: 50px; object-fit: cover; border-radius: 5px;">
+                            </td>
+                            <td>
+                                <%= product.ProductName %>
+                            </td>
+                            <td>
+                                <%= Number(product.Price).toLocaleString() %>đ
+                            </td>
+                            <td>
+                                <% const categories={ 1: 'Áo nam' , 2: 'Quần nam' , 3: 'Phụ kiện nam' , 4: 'Áo nữ' ,
+                                    5: 'Quần nữ' , 6: 'Phụ kiện nữ' }; %>
+                                    <%= categories[product.CategoryID] || 'N/A' %>
+                            </td>
+                            <td>
+                                <% const totalStock=product.variants ? product.variants.reduce((sum, v)=> sum + (v.Stock
+                                    || 0), 0) :
+                                    product.Stock || 0;
+                                    %>
+                                    <%= totalStock %>
+                            </td>
+                            <td>
+                                <%= product.Sold || 0 %>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-primary action-btn"
+                                        onclick="editProduct(<%= product.ProductID %>)">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-danger action-btn"
+                                        onclick="deleteProduct(<%= product.ProductID %>)">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <% }); %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL THÊM SẢN PHẨM -->
+    <div id="addProductModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Thêm sản phẩm mới</h2>
+                <span class="close-modal" onclick="closeAddModal()">&times;</span>
+            </div>
+
+            <form id="addProductForm" enctype="multipart/form-data">
+                <div class="form-grid">
+                    <!-- Tên sản phẩm -->
+                    <div class="form-group full-width">
+                        <label for="productName">Tên sản phẩm <span class="required">*</span></label>
+                        <input type="text" id="productName" name="productName" required>
+                    </div>
+
+                    <!-- Giá -->
+                    <div class="form-group">
+                        <label for="price">Giá (VNĐ) <span class="required">*</span></label>
+                        <input type="number" id="price" name="price" min="0" required>
+                    </div>
+
+                    <!-- Danh mục -->
+                    <div class="form-group">
+                        <label for="category">Danh mục <span class="required">*</span></label>
+                        <select id="category" name="category" required>
+                            <option value="">-- Chọn danh mục --</option>
+                            <option value="1">Áo nam</option>
+                            <option value="2">Quần nam</option>
+                            <option value="3">Phụ kiện nam</option>
+                            <option value="4">Áo nữ</option>
+                            <option value="5">Quần nữ</option>
+                            <option value="6">Phụ kiện nữ</option>
+                        </select>
+                    </div>
+
+                    <!-- Upload ảnh chính -->
+                    <div class="form-group full-width">
+                        <label for="productImage">Hình ảnh chính <span class="required">*</span></label>
+                        <input type="file" id="productImage" name="productImage" accept="image/*" required
+                            onchange="previewImage(event)">
+                        <div id="imagePreview" class="image-preview"></div>
+                    </div>
+
+                    <!-- Upload ảnh chi tiết (nhiều ảnh) -->
+                    <div class="form-group full-width">
+                        <label for="detailImages">Ảnh chi tiết sản phẩm (tối đa 5 ảnh)</label>
+                        <input type="file" id="detailImages" name="detailImages" accept="image/*" multiple
+                            onchange="previewDetailImages(event)">
+                        <small style="color: #666; font-size: 12px;">Các ảnh này sẽ hiển thị trong trang chi tiết sản
+                            phẩm</small>
+                        <div id="detailImagesPreview" class="detail-images-preview"></div>
+                    </div>
+
+                    <!-- Mô tả -->
+                    <div class="form-group full-width">
+                        <label for="description">Mô tả sản phẩm</label>
+                        <textarea id="description" name="description" rows="3"></textarea>
+                    </div>
+
+                    <!-- Variants Section -->
+                    <div class="form-group full-width">
+                        <h3>Biến thể sản phẩm (Màu sắc & Size)</h3>
+                        <div id="variantsContainer">
+                            <div class="variant-row">
+                                <input type="text" name="color[]" placeholder="Màu sắc (VD: Đen)" required>
+                                <input type="text" name="size[]" placeholder="Size (VD: S, M, L)" required>
+                                <input type="number" name="stock[]" placeholder="Số lượng" min="0" required>
+                                <button type="button" class="btn-remove-variant" onclick="removeVariant(this)">
                                     <i class="fas fa-trash"></i>
                                 </button>
                             </div>
-                        </td>
-                    </tr>
-                    <% }); %>
-                </tbody>
-            </table>
+                        </div>
+                        <button type="button" class="btn btn-secondary" onclick="addVariant()">
+                            <i class="fas fa-plus"></i> Thêm biến thể
+                        </button>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeAddModal()">Hủy</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save"></i> Lưu sản phẩm
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL CHỈNH SỬA SẢN PHẨM -->
+    <div id="editProductModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Chỉnh sửa sản phẩm</h2>
+                <span class="close-modal" onclick="closeEditModal()">&times;</span>
+            </div>
+
+            <form id="editProductForm" enctype="multipart/form-data">
+                <input type="hidden" id="editProductId" name="productId">
+
+                <div class="form-grid">
+                    <!-- Tên sản phẩm -->
+                    <div class="form-group full-width">
+                        <label for="editProductName">Tên sản phẩm <span class="required">*</span></label>
+                        <input type="text" id="editProductName" name="productName" required>
+                    </div>
+
+                    <!-- Giá -->
+                    <div class="form-group">
+                        <label for="editPrice">Giá (VNĐ) <span class="required">*</span></label>
+                        <input type="number" id="editPrice" name="price" min="0" required>
+                    </div>
+
+                    <!-- Danh mục -->
+                    <div class="form-group">
+                        <label for="editCategory">Danh mục <span class="required">*</span></label>
+                        <select id="editCategory" name="category" required>
+                            <option value="">-- Chọn danh mục --</option>
+                            <option value="1">Áo nam</option>
+                            <option value="2">Quần nam</option>
+                            <option value="3">Phụ kiện nam</option>
+                            <option value="4">Áo nữ</option>
+                            <option value="5">Quần nữ</option>
+                            <option value="6">Phụ kiện nữ</option>
+                        </select>
+                    </div>
+
+                    <!-- Ảnh chính hiện tại -->
+                    <div class="form-group full-width">
+                        <label>Ảnh chính hiện tại</label>
+                        <div id="editCurrentImage" class="image-preview"></div>
+                    </div>
+
+                    <!-- Upload ảnh chính mới -->
+                    <div class="form-group full-width">
+                        <label for="editProductImage">Thay đổi ảnh chính (để trống nếu không đổi)</label>
+                        <input type="file" id="editProductImage" name="productImage" accept="image/*"
+                            onchange="previewEditImage(event)">
+                        <div id="editImagePreview" class="image-preview"></div>
+                    </div>
+
+                    <!-- Ảnh chi tiết hiện tại -->
+                    <div class="form-group full-width">
+                        <label>Ảnh chi tiết hiện tại</label>
+                        <div id="editCurrentDetailImages" class="detail-images-preview"></div>
+                        <input type="hidden" id="editImagesToDelete" name="imagesToDelete" value="">
+                    </div>
+
+                    <!-- Upload ảnh chi tiết mới -->
+                    <div class="form-group full-width">
+                        <label for="editDetailImages">Thêm ảnh chi tiết mới (tối đa 5 ảnh)</label>
+                        <input type="file" id="editDetailImages" name="newDetailImages" accept="image/*" multiple
+                            onchange="previewEditDetailImages(event)">
+                        <small style="color: #666; font-size: 12px;">Bạn có thể thêm ảnh mới hoặc xóa ảnh cũ bằng nút
+                            X</small>
+                        <div id="editDetailImagesPreview" class="detail-images-preview"></div>
+                    </div>
+
+                    <!-- Mô tả -->
+                    <div class="form-group full-width">
+                        <label for="editDescription">Mô tả sản phẩm</label>
+                        <textarea id="editDescription" name="description" rows="3"></textarea>
+                    </div>
+
+                    <!-- Variants Section -->
+                    <div class="form-group full-width">
+                        <h3>Biến thể sản phẩm (Màu sắc & Size)</h3>
+                        <div id="editVariantsContainer"></div>
+                        <button type="button" class="btn btn-secondary" onclick="addEditVariant()">
+                            <i class="fas fa-plus"></i> Thêm biến thể
+                        </button>
+                        <input type="hidden" id="editVariantsToDelete" name="variantsToDelete" value="">
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Hủy</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save"></i> Lưu thay đổi
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -133,40 +325,380 @@
         function searchProducts() {
             const searchTerm = document.getElementById('searchInput').value.toLowerCase();
             const rows = document.querySelectorAll('#productsTable tr');
-            
+
             rows.forEach(row => {
                 const text = row.textContent.toLowerCase();
                 row.style.display = text.includes(searchTerm) ? '' : 'none';
             });
         }
 
+
         function addProduct() {
-            window.location.href = '/admin/products/add';
+            document.getElementById('addProductModal').style.display = 'flex';
         }
 
-        function editProduct(productId) {
-            window.location.href = '/admin/products/edit/' + productId;
+        function closeAddModal() {
+            document.getElementById('addProductModal').style.display = 'none';
+            document.getElementById('addProductForm').reset();
+            document.getElementById('imagePreview').innerHTML = '';
+            document.getElementById('detailImagesPreview').innerHTML = '';
         }
+
+
+        // Preview image
+        function previewImage(event) {
+            const preview = document.getElementById('imagePreview');
+            const file = event.target.files[0];
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    preview.innerHTML = `<img src="${e.target.result}" alt="Preview" style="max-width: 200px; max-height: 200px; object-fit: contain; border-radius: 8px;">`;
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Preview nhiều ảnh chi tiết
+        function previewDetailImages(event) {
+            const preview = document.getElementById('detailImagesPreview');
+            const files = event.target.files;
+
+            if (files.length > 5) {
+                alert('Chỉ được chọn tối đa 5 ảnh!');
+                event.target.value = '';
+                preview.innerHTML = '';
+                return;
+            }
+
+            preview.innerHTML = '';
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const reader = new FileReader();
+
+                reader.onload = function (e) {
+                    const imgDiv = document.createElement('div');
+                    imgDiv.style.cssText = 'display: inline-block; margin: 5px;';
+                    imgDiv.innerHTML = `<img src="${e.target.result}" alt="Detail ${i + 1}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 2px solid #ddd;">`;
+                    preview.appendChild(imgDiv);
+                }
+
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Add variant row
+        function addVariant() {
+            const container = document.getElementById('variantsContainer');
+            const newRow = document.createElement('div');
+            newRow.className = 'variant-row';
+            newRow.innerHTML = `
+                <input type="text" name="color[]" placeholder="Màu sắc (VD: Đen)" required>
+                <input type="text" name="size[]" placeholder="Size (VD: S, M, L)" required>
+                <input type="number" name="stock[]" placeholder="Số lượng" min="0" required>
+                <button type="button" class="btn-remove-variant" onclick="removeVariant(this)">
+                    <i class="fas fa-trash"></i>
+                </button>
+            `;
+            container.appendChild(newRow);
+        }
+
+        // Remove variant row
+        function removeVariant(button) {
+            const container = document.getElementById('variantsContainer');
+            if (container.children.length > 1) {
+                button.parentElement.remove();
+            } else {
+                alert('Phải có ít nhất 1 biến thể!');
+            }
+        }
+
+        // Handle form submission
+        document.getElementById('addProductForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+
+            try {
+                const response = await fetch('/admin/products/add', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('Thêm sản phẩm thành công!');
+                    closeAddModal();
+                    location.reload();
+                } else {
+                    alert('Lỗi: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Có lỗi xảy ra khi thêm sản phẩm!');
+            }
+        });
+
+
+        // ========== EDIT PRODUCT MODAL FUNCTIONS ==========
+        let editDeletedImages = [];
+        let editDeletedVariants = [];
+
+        async function editProduct(productId) {
+            try {
+                // Fetch product data
+                const response = await fetch(`/admin/products/api/${productId}`);
+                const data = await response.json();
+
+                if (!data.success) {
+                    alert('Lỗi: ' + data.message);
+                    return;
+                }
+
+                const { product, variants, description, detailImages } = data;
+
+                // Reset arrays
+                editDeletedImages = [];
+                editDeletedVariants = [];
+
+                // Fill form with product data
+                document.getElementById('editProductId').value = product.ProductID;
+                document.getElementById('editProductName').value = product.ProductName;
+                document.getElementById('editPrice').value = product.Price;
+                document.getElementById('editCategory').value = product.CategoryID;
+                document.getElementById('editDescription').value = description || '';
+
+                // Show current main image
+                const currentImageDiv = document.getElementById('editCurrentImage');
+                currentImageDiv.innerHTML = `<img src="${product.Image}" alt="${product.ProductName}" style="max-width: 200px; max-height: 200px; object-fit: contain; border-radius: 8px;">`;
+
+                // Clear new image preview
+                document.getElementById('editImagePreview').innerHTML = '';
+                document.getElementById('editProductImage').value = '';
+
+                // Show current detail images
+                const detailImagesDiv = document.getElementById('editCurrentDetailImages');
+                if (detailImages && detailImages.length > 0) {
+                    detailImagesDiv.innerHTML = '';
+                    detailImages.forEach(img => {
+                        const imgDiv = document.createElement('div');
+                        imgDiv.className = 'detail-image-item';
+                        imgDiv.setAttribute('data-image-id', img.ImageID);
+                        imgDiv.innerHTML = `
+                            <img src="${img.ImageURL}" alt="Detail" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 2px solid #ddd;">
+                            <button type="button" class="btn-remove-variant" style="position: absolute; top: -5px; right: -5px; width: 25px; height: 25px; border-radius: 50%; background: #e74c3c; color: white; border: none; cursor: pointer;" onclick="markEditImageForDeletion(${img.ImageID})">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        `;
+                        imgDiv.style.position = 'relative';
+                        imgDiv.style.display = 'inline-block';
+                        imgDiv.style.margin = '5px';
+                        detailImagesDiv.appendChild(imgDiv);
+                    });
+                } else {
+                    detailImagesDiv.innerHTML = '<p style="color: #999; margin: auto;">Chưa có ảnh chi tiết</p>';
+                }
+
+                // Clear new detail images preview
+                document.getElementById('editDetailImagesPreview').innerHTML = '';
+                document.getElementById('editDetailImages').value = '';
+
+                // Load variants
+                const variantsContainer = document.getElementById('editVariantsContainer');
+                variantsContainer.innerHTML = '';
+
+                if (variants && variants.length > 0) {
+                    variants.forEach(variant => {
+                        const variantRow = document.createElement('div');
+                        variantRow.className = 'variant-row';
+                        variantRow.setAttribute('data-variant-id', variant.VariantID);
+                        variantRow.innerHTML = `
+                            <input type="hidden" name="variantID[]" value="${variant.VariantID}">
+                            <input type="text" name="color[]" placeholder="Màu sắc" value="${variant.Color}" required>
+                            <input type="text" name="size[]" placeholder="Size" value="${variant.Size}" required>
+                            <input type="number" name="stock[]" placeholder="Số lượng" min="0" value="${variant.Stock}" required>
+                            <button type="button" class="btn-remove-variant" onclick="removeEditVariant(this, ${variant.VariantID})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        `;
+                        variantsContainer.appendChild(variantRow);
+                    });
+                } else {
+                    // Add one empty variant row
+                    addEditVariant();
+                }
+
+                // Reset hidden fields
+                document.getElementById('editImagesToDelete').value = '';
+                document.getElementById('editVariantsToDelete').value = '';
+
+                // Show modal
+                document.getElementById('editProductModal').style.display = 'flex';
+
+            } catch (error) {
+                console.error('Error loading product:', error);
+                alert('Có lỗi xảy ra khi tải thông tin sản phẩm!');
+            }
+        }
+
+        function closeEditModal() {
+            document.getElementById('editProductModal').style.display = 'none';
+            document.getElementById('editProductForm').reset();
+            editDeletedImages = [];
+            editDeletedVariants = [];
+        }
+
+        function previewEditImage(event) {
+            const preview = document.getElementById('editImagePreview');
+            const file = event.target.files[0];
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    preview.innerHTML = `<img src="${e.target.result}" alt="New Preview" style="max-width: 200px; max-height: 200px; object-fit: contain; border-radius: 8px;">`;
+                }
+                reader.readAsDataURL(file);
+            } else {
+                preview.innerHTML = '';
+            }
+        }
+
+        function previewEditDetailImages(event) {
+            const preview = document.getElementById('editDetailImagesPreview');
+            const files = event.target.files;
+
+            if (files.length > 5) {
+                alert('Chỉ được chọn tối đa 5 ảnh!');
+                event.target.value = '';
+                preview.innerHTML = '';
+                return;
+            }
+
+            preview.innerHTML = '';
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const reader = new FileReader();
+
+                reader.onload = function (e) {
+                    const imgDiv = document.createElement('div');
+                    imgDiv.style.cssText = 'display: inline-block; margin: 5px;';
+                    imgDiv.innerHTML = `<img src="${e.target.result}" alt="New Detail ${i + 1}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 2px solid #ddd;">`;
+                    preview.appendChild(imgDiv);
+                }
+
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function markEditImageForDeletion(imageId) {
+            if (confirm('Bạn có chắc muốn xóa ảnh này?')) {
+                editDeletedImages.push(imageId);
+                document.getElementById('editImagesToDelete').value = editDeletedImages.join(',');
+
+                // Remove from UI
+                const imageItem = document.querySelector(`[data-image-id="${imageId}"]`);
+                if (imageItem) {
+                    imageItem.remove();
+                }
+            }
+        }
+
+        function addEditVariant() {
+            const container = document.getElementById('editVariantsContainer');
+            const newRow = document.createElement('div');
+            newRow.className = 'variant-row';
+            newRow.innerHTML = `
+                <input type="hidden" name="variantID[]" value="0">
+                <input type="text" name="color[]" placeholder="Màu sắc" required>
+                <input type="text" name="size[]" placeholder="Size" required>
+                <input type="number" name="stock[]" placeholder="Số lượng" min="0" required>
+                <button type="button" class="btn-remove-variant" onclick="removeEditVariant(this, 0)">
+                    <i class="fas fa-trash"></i>
+                </button>
+            `;
+            container.appendChild(newRow);
+        }
+
+        function removeEditVariant(button, variantId) {
+            const container = document.getElementById('editVariantsContainer');
+            if (container.children.length > 1) {
+                if (confirm('Bạn có chắc muốn xóa biến thể này?')) {
+                    if (variantId > 0) {
+                        editDeletedVariants.push(variantId);
+                        document.getElementById('editVariantsToDelete').value = editDeletedVariants.join(',');
+                    }
+                    button.closest('.variant-row').remove();
+                }
+            } else {
+                alert('Phải có ít nhất 1 biến thể!');
+            }
+        }
+
+        // Handle edit form submission
+        document.getElementById('editProductForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const productId = document.getElementById('editProductId').value;
+
+            try {
+                const response = await fetch(`/admin/products/edit/${productId}`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('Cập nhật sản phẩm thành công!');
+                    closeEditModal();
+                    location.reload();
+                } else {
+                    alert('Lỗi: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Có lỗi xảy ra khi cập nhật sản phẩm!');
+            }
+        });
+
+        // Close modal when clicking outside (for both modals)
+        window.onclick = function (event) {
+            const addModal = document.getElementById('addProductModal');
+            const editModal = document.getElementById('editProductModal');
+
+            if (event.target === addModal) {
+                closeAddModal();
+            }
+            if (event.target === editModal) {
+                closeEditModal();
+            }
+        }
+
 
         function deleteProduct(productId) {
             if (confirm('Bạn có chắc muốn xóa sản phẩm này?')) {
                 fetch(`/admin/products/delete/${productId}`, {
                     method: 'DELETE'
                 })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        location.reload();
-                    } else {
-                        alert('Có lỗi xảy ra: ' + data.message);
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Có lỗi xảy ra');
-                });
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            location.reload();
+                        } else {
+                            alert('Có lỗi xảy ra: ' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('Có lỗi xảy ra');
+                    });
             }
         }
     </script>
 </body>
-</html> 
+
+</html>

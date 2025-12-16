@@ -252,8 +252,10 @@
                         }
                     });
 
-                    if (!valid) {
-                        alert('Vui lòng điền đầy đủ thông tin!');
+                    // Kiểm tra đã chọn phương thức thanh toán chưa
+                    const selectedPayment = document.querySelector('input[name="payment"]:checked');
+                    if (!selectedPayment) {
+                        alert('Vui lòng chọn phương thức thanh toán!');
                         return;
                     }
 
@@ -263,7 +265,7 @@
                         name: document.querySelector('input[placeholder*="họ và tên"]').value,
                         address: document.querySelector('input[placeholder*="địa chỉ"]').value,
                         phone: document.querySelector('input[type="tel"]').value,
-                        paymentMethod: 'cod' // Chỉ còn COD
+                        paymentMethod: selectedPayment.value // Lấy từ radio button
                     };
 
                     // Tạo order data với tất cả sản phẩm
@@ -298,16 +300,21 @@
                         if (result.success) {
                             // Xóa giỏ hàng sau khi đặt hàng thành công
                             if (buyNowProduct) {
-                                // Nếu mua ngay thì xóa buyNowProduct
                                 localStorage.removeItem('buyNowProduct');
                             } else {
-                                // Nếu thanh toán từ giỏ hàng thì xóa giỏ hàng
                                 localStorage.removeItem('cart');
                             }
 
-                            // Chuyển đến trang đơn hàng
-                            console.log("Redirecting to:", result.redirectUrl);
-                            window.location.href = result.redirectUrl;
+                            // Xử lý redirect theo phương thức thanh toán
+                            if (result.paymentMethod === 'vnpay') {
+                                // VNPay: Redirect đến trang QR
+                                console.log("Redirecting to VNPay QR page:", result.redirectUrl);
+                                window.location.href = result.redirectUrl;
+                            } else {
+                                // COD: Redirect về trang orders
+                                console.log("Redirecting to:", result.redirectUrl);
+                                window.location.href = result.redirectUrl;
+                            }
                         } else {
                             alert('Có lỗi xảy ra: ' + (result.message || 'Vui lòng thử lại'));
                         }

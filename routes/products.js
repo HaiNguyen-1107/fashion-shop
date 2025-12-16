@@ -23,6 +23,82 @@ router.get("/products", async (req, res) => {
     }
 });
 
+// API tìm kiếm sản phẩm
+router.get("/api/products/search", async (req, res) => {
+    try {
+        const searchTerm = req.query.q || '';
+        let pool = await sql.connect(config);
+
+        let result = await pool.request()
+            .input('searchTerm', sql.NVarChar, `%${searchTerm}%`)
+            .query(`
+                SELECT TOP 20 ProductID, ProductName, Price, Image, CategoryID
+                FROM Products
+                WHERE ProductName LIKE @searchTerm 
+                   OR CAST(ProductID AS NVARCHAR) LIKE @searchTerm
+                ORDER BY ProductName
+            `);
+
+        res.json({
+            success: true,
+            products: result.recordset
+        });
+
+    } catch (err) {
+        console.log("Lỗi tìm kiếm:", err);
+        res.json({ success: false, message: "Lỗi server!", products: [] });
+    }
+});
+
+
+// Trang sản phẩm mới nhất
+router.get("/products/new", async (req, res) => {
+    try {
+        let pool = await sql.connect(config);
+
+        // Lấy sản phẩm mới nhất (sắp xếp theo CreatedAt giảm dần)
+        let result = await pool.request().query(`
+            SELECT ProductID, ProductName, Price, Image, CategoryID
+            FROM Products
+            ORDER BY CreatedAt DESC
+        `);
+
+        // Render view với tiêu đề "Sản phẩm mới nhất"
+        res.render("products-new", {
+            products: result.recordset,
+            pageTitle: "Sản phẩm mới nhất"
+        });
+
+    } catch (err) {
+        console.log("Lỗi SQL:", err);
+        res.status(500).send("Lỗi server!");
+    }
+});
+
+// Trang sản phẩm bán chạy
+router.get("/products/bestseller", async (req, res) => {
+    try {
+        let pool = await sql.connect(config);
+
+        // Lấy sản phẩm bán chạy (random vì chưa có cột IsFeatured hoặc SoldCount)
+        let result = await pool.request().query(`
+            SELECT ProductID, ProductName, Price, Image, CategoryID
+            FROM Products
+            ORDER BY NEWID()
+        `);
+
+        // Render view với tiêu đề "Sản phẩm bán chạy"
+        res.render("products-bestseller", {
+            products: result.recordset,
+            pageTitle: "Sản phẩm bán chạy"
+        });
+
+    } catch (err) {
+        console.log("Lỗi SQL:", err);
+        res.status(500).send("Lỗi server!");
+    }
+});
+
 //Áo nam
 
 router.get("/menshirt", async (req, res) => {

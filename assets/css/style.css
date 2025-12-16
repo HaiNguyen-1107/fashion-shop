@@ -37,9 +37,14 @@ header {
   margin: 0 20px;
 }
 
+.search-wrapper {
+  position: relative;
+  width: 100%;
+}
+
 .search-input {
   width: 100%;
-  padding: 8px 35px 8px 15px;
+  padding: 10px 40px 10px 15px;
   border: 1px solid #e0e0e0;
   border-radius: 20px;
   outline: none;
@@ -49,37 +54,113 @@ header {
 }
 
 .search-input:focus {
-  border-color: #333;
+  border-color: #e91e63;
   background: #fff;
-  box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 0 0 3px rgba(233, 30, 99, 0.1);
 }
 
 .search-input::placeholder {
   color: #999;
 }
 
-.search-btn {
+.search-icon-inside {
   position: absolute;
-  right: 3px;
+  right: 15px;
   top: 50%;
   transform: translateY(-50%);
-  background: none;
-  border: none;
-  color: #666;
-  cursor: pointer;
-  padding: 3px;
-  border-radius: 50%;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease;
+  color: #999;
+  font-size: 16px;
+  pointer-events: none;
 }
 
-.search-btn:hover {
-  background-color: #f0f0f0;
-  color: #333;
+/* Header Search Dropdown */
+.header-search-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  max-height: 450px;
+  overflow-y: auto;
+  z-index: 1000;
+  display: none;
+}
+
+.header-search-dropdown.show {
+  display: block;
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.header-search-result-item {
+  padding: 12px 15px;
+  border-bottom: 1px solid #f0f0f0;
+  cursor: pointer;
+  transition: background 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.header-search-result-item:last-child {
+  border-bottom: none;
+}
+
+.header-search-result-item:hover {
+  background: #f8f9fa;
+}
+
+.header-search-result-img {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+  flex-shrink: 0;
+}
+
+.header-search-result-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.header-search-result-name {
+  font-weight: 600;
+  color: #2c3e50;
+  margin-bottom: 4px;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-search-result-price {
+  color: #e91e63;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.header-search-no-results {
+  padding: 30px 20px;
+  text-align: center;
+  color: #999;
+  font-size: 14px;
 }
 
 /* ICONS */

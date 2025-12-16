@@ -3,10 +3,12 @@
     <div class="logo">Fashion Shop</div>
 
     <div class="search">
-      <input type="text" placeholder="Tìm kiếm..." class="search-input">
-      <button type="submit" class="search-btn">
-        <i class="fas fa-search"></i>
-      </button>
+      <div class="search-wrapper">
+        <input type="text" id="headerSearchInput" placeholder="Tìm kiếm..." class="search-input"
+          oninput="headerSearch()" onfocus="showHeaderSearchDropdown()" onblur="hideHeaderSearchDropdown()">
+        <i class="fas fa-search search-icon-inside"></i>
+        <div id="headerSearchDropdown" class="header-search-dropdown"></div>
+      </div>
     </div>
 
     <div class="header-icons">
@@ -705,5 +707,65 @@
     localStorage.removeItem('buyNowProduct');
 
     window.location.href = '/checkout';
+  }
+
+  // ========== HEADER SEARCH FUNCTIONALITY ==========
+  let headerSearchTimeout;
+
+  async function headerSearch() {
+    clearTimeout(headerSearchTimeout);
+
+    headerSearchTimeout = setTimeout(async () => {
+      const searchTerm = document.getElementById('headerSearchInput').value.trim().toLowerCase();
+      const dropdown = document.getElementById('headerSearchDropdown');
+
+      if (searchTerm === '') {
+        dropdown.classList.remove('show');
+        return;
+      }
+
+      try {
+        // Call API to search products
+        const response = await fetch(`/api/products/search?q=${encodeURIComponent(searchTerm)}`);
+        const result = await response.json();
+
+        if (result.success && result.products.length > 0) {
+          dropdown.innerHTML = result.products.slice(0, 8).map(product => `
+            <a href="/product/${product.ProductID}" class="header-search-result-item">
+              <img src="${product.Image || '/assets/img/default-product.jpg'}" 
+                   alt="${product.ProductName}" 
+                   class="header-search-result-img">
+              <div class="header-search-result-info">
+                <div class="header-search-result-name">${product.ProductName}</div>
+                <div class="header-search-result-price">
+                  ${Number(product.Price).toLocaleString()}đ
+                </div>
+              </div>
+            </a>
+          `).join('');
+          dropdown.classList.add('show');
+        } else {
+          dropdown.innerHTML = '<div class="header-search-no-results">Không tìm thấy sản phẩm nào</div>';
+          dropdown.classList.add('show');
+        }
+      } catch (error) {
+        console.error('Search error:', error);
+        dropdown.innerHTML = '<div class="header-search-no-results">Lỗi khi tìm kiếm</div>';
+        dropdown.classList.add('show');
+      }
+    }, 300); // Debounce 300ms
+  }
+
+  function showHeaderSearchDropdown() {
+    const searchTerm = document.getElementById('headerSearchInput').value.trim();
+    if (searchTerm !== '') {
+      document.getElementById('headerSearchDropdown').classList.add('show');
+    }
+  }
+
+  function hideHeaderSearchDropdown() {
+    setTimeout(() => {
+      document.getElementById('headerSearchDropdown').classList.remove('show');
+    }, 200);
   }
 </script>

@@ -14,9 +14,15 @@ app.use(session({
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+// Bypass ngrok warning page
 app.use((req, res, next) => {
-    res.locals.user = req.session.user || null;
-    next();
+  res.setHeader('ngrok-skip-browser-warning', 'true');
+  next();
+});
+
+app.use((req, res, next) => {
+  res.locals.user = req.session.user || null;
+  next();
 });
 
 app.use(express.urlencoded({ extended: false }));
@@ -39,7 +45,10 @@ const checkoutRoutes = require("./routes/checkout");
 app.use("/checkout", checkoutRoutes);
 
 const orderRoutes = require("./routes/orders");
-app.use("/", orderRoutes);
+app.use("/orders", orderRoutes);
+
+const adminRoutes = require("./routes/admin");
+app.use("/", adminRoutes);
 
 
 
